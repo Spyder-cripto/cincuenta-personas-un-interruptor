@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cincuenta personas, un interruptor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#2b2620;font-family:Georgia,serif;
+ background:radial-gradient(circle at 8% 6%,#ffd6ea 0,transparent 34%),radial-gradient(circle at 94% 16%,#cdeeff 0,transparent 36%),radial-gradient(circle at 6% 72%,#fff0b3 0,transparent 38%),radial-gradient(circle at 94% 92%,#c9ffd8 0,transparent 38%),#fffdf5;background-attachment:fixed}
+main{max-width:820px;margin:0 auto;padding:18px}
+h1{text-align:center;margin:.3em 0 0;font-size:min(8vw,52px);line-height:1.1}
+h1 span{-webkit-text-stroke:1.5px #2b2620;paint-order:stroke fill}
+.bar{width:60%;max-width:340px;height:10px;border-radius:6px;margin:14px auto 18px;background:linear-gradient(90deg,#ff1744,#ff9100,#ffd600,#00c853,#00b0ff,#aa00ff)}
+.card{background:#fff;border-radius:14px;padding:6px 22px;border-left:10px solid #ff9100;box-shadow:0 6px 18px #0002;margin-bottom:22px}
+.card p{line-height:1.5}
+.q{font-weight:700;color:#d500f9;font-size:1.1em}
+h2{text-align:center;color:#2962ff;margin:26px 0 6px}
+.sim{background:#fff;border-radius:16px;padding:16px;box-shadow:0 6px 18px #0002;border-top:10px solid #00b0ff}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:10px 0 14px}
+.p{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 clamp(10px,2.6vw,15px) sans-serif;color:#fff;box-shadow:0 2px 5px #0003}
+.p.cur{outline:4px solid #2b2620;outline-offset:2px;transform:scale(1.15)}
+.panel{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:center;margin:8px 0}
+.sw{width:110px;height:170px;border-radius:14px;background:#e9e4d6;border:4px solid #2b2620;position:relative;box-shadow:0 6px 14px #0003;cursor:pointer;flex:none}
+.sw .knob{position:absolute;left:18px;width:66px;height:70px;border-radius:10px;background:#2b2620;transition:top .15s}
+.sw .lab{position:absolute;left:0;right:0;text-align:center;font:700 14px sans-serif;color:#2b2620}
+.sw.on{background:#fff7a8}.sw.on .knob{top:14px;background:#ff9100}.sw.off .knob{top:80px}
+.sw .a{top:-1px}.sw .b{bottom:1px}
+.sw.dis{opacity:.45;cursor:not-allowed}
+.info{flex:1;min-width:230px}
+.info b{color:#ff1744}
+textarea{width:100%;height:64px;border:2px solid #00b0ff;border-radius:10px;padding:8px;font:15px Georgia,serif;resize:vertical}
+button{font:700 16px Georgia,serif;padding:10px 18px;margin:4px;border:0;color:#fff;border-radius:30px;cursor:pointer;box-shadow:0 4px 10px #0003;text-shadow:0 1px 3px #0005}
+button:disabled{opacity:.4;cursor:not-allowed}
+#next{background:linear-gradient(90deg,#00c853,#00b0ff)}
+#decl{background:linear-gradient(90deg,#aa00ff,#ff4081)}
+#reset{background:linear-gradient(90deg,#ff1744,#ff9100)}
+#res{min-height:2.4em;font-weight:700;font-size:20px;text-align:center;margin:8px 0}
+.log{max-height:150px;overflow:auto;background:#fffdf0;border:1px solid #eadfb4;border-radius:10px;padding:6px 12px;font:13px/1.5 sans-serif;margin-top:8px}
+.note{font-size:14px;color:#6b6258;text-align:center;margin-top:10px}
+</style></head><body><main>
+<h1 id="t"></h1>
+<div class="bar"></div>
+
+<div class="card">
+<p>Cincuenta concursantes pueden ganar un premio compartido al completar este desafío.</p>
+<p>Pueden acordar una estrategia de antemano. Luego, cada uno se retira a una habitación separada, sin poder comunicarse con los demás ni controlar el tiempo.</p>
+<p>Cada minuto, se elige al azar a un concursante para que visite una habitación que contiene un interruptor. Todos los concursantes tienen la misma probabilidad de ser elegidos en cada ocasión, incluidos aquellos que ya han visitado la habitación.</p>
+<p>El interruptor está apagado de entrada, y todos lo saben. Durante cada visita, el concursante puede encenderlo, apagarlo o dejarlo sin cambios. Nadie más lo toca, y es su única forma de comunicarse entre sí.</p>
+<p>En cualquier visita, un concursante puede declarar: <i>«Los cincuenta hemos visitado esta sala»</i>. Si es cierto, todos ganan. Si es falso, todos pierden.</p>
+<p class="q">¿Qué estrategia les permitirá finalmente hacer esa declaración con certeza?</p>
+</div>
+
+<h2>Banco de pruebas</h2>
+<div class="sim">
+<p class="note" style="margin:0 0 6px">Haz tú de los cincuenta: cada minuto te toca una persona al azar. Cada una tiene su <b>libreta privada</b> (solo ella la ve) y puede tocar el interruptor. Prueba tu estrategia a mano.</p>
+<div class="grid" id="grid"></div>
+<div class="panel">
+  <div class="sw off dis" id="sw"><div class="lab a">ON</div><div class="knob"></div><div class="lab b">OFF</div></div>
+  <div class="info">
+    <div id="who">Pulsa «Siguiente minuto» para empezar.</div>
+    <div>Minuto: <b id="min">0</b> · Interruptor: <b id="state">apagado</b></div>
+    <p style="margin:8px 0 2px;font-size:14px">Libreta de esta persona:</p>
+    <textarea id="notes" disabled placeholder="Aquí apunta lo que sabe esta persona (un contador, una marca…)"></textarea>
+  </div>
+</div>
+<div style="text-align:center">
+  <button id="next">Siguiente minuto ▶</button>
+  <button id="decl" disabled>Declarar: «Los cincuenta hemos visitado esta sala»</button>
+  <button id="reset">Reiniciar</button>
+</div>
+<div id="res"></div>
+<div class="log" id="log">El historial de visitas aparecerá aquí.</div>
+</div>
+<p class="note">Cada visita solo se puede usar una vez: toca el interruptor (o no) y apunta en la libreta antes de pasar al siguiente minuto.</p>
+</main>
+<script>
+const K=['#ff1744','#ff9100','#ffd600','#00c853','#00b0ff','#2962ff','#aa00ff','#ff4081'];
+document.getElementById('t').innerHTML=[...'Cincuenta personas, un interruptor'].map((ch,i)=>ch==' '?' ':`<span style="color:${K[i%K.length]}">${ch}</span>`).join('');
+const N=50,$=id=>document.getElementById(id);
+let cur,minute,on,visited,notes,log,over,swAtArrival;
+function init(){cur=-1;minute=0;on=false;visited=new Set();notes=Array(N).fill('');log=[];over=false;
+ $('res').textContent='';$('res').style.color='';$('log').textContent='El historial de visitas aparecerá aquí.';render();}
+function render(){
+ $('grid').innerHTML='';
+ for(let i=0;i<N;i++){const d=document.createElement('div');d.className='p'+(i==cur?' cur':'');d.style.background=K[i%K.length];d.textContent=i+1;$('grid').appendChild(d);}
+ const active=cur>=0&&!over;
+ $('sw').className='sw '+(on?'on':'off')+(active?'':' dis');
+ $('state').textContent=on?'ENCENDIDO':'apagado';
+ $('min').textContent=minute;
+ $('who').innerHTML=cur<0?'Pulsa «Siguiente minuto» para empezar.':'Visita la sala la <b>persona '+(cur+1)+'</b>.';
+ $('notes').disabled=!active;$('notes').value=cur>=0?notes[cur]:'';
+ $('decl').disabled=!active;$('next').disabled=over;
+}
+function addLog(){const s=document.createElement('div');}
+function pushLog(){ $('log').innerHTML=log.slice().reverse().join('<br>');}
+function closeVisit(){ if(cur<0)return;
+ const after=on;log.push(`Min ${minute}: persona ${cur+1} — vio ${swAtArrival?'encendido':'apagado'}, dejó ${after?'encendido':'apagado'}`);pushLog();}
+$('next').onclick=()=>{ if(over)return;
+ if(cur>=0){notes[cur]=$('notes').value;closeVisit();}
+ cur=Math.floor(Math.random()*N);minute++;visited.add(cur);swAtArrival=on;render();};
+$('sw').onclick=()=>{ if(cur<0||over)return;on=!on;render();};
+$('notes').oninput=()=>{ if(cur>=0)notes[cur]=$('notes').value;};
+$('decl').onclick=()=>{ if(cur<0||over)return;closeVisit();over=true;
+ const ok=visited.size==N;
+ $('res').style.color=ok?'#00a040':'#ff1744';
+ $('res').textContent=ok?`🎉 ¡Cierto! Los cincuenta habíais visitado la sala (minuto ${minute}). ¡Ganáis!`:`💥 Falso: solo ${visited.size} de 50 habían visitado la sala. ¡Perdéis!`;
+ render();};
+$('reset').onclick=init;
+init();
+</script></body></html>
